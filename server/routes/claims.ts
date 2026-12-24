@@ -13,7 +13,7 @@ import { Claim, ClaimStatus, ItemStatus } from '../../src/types.js';
 const router = Router();
 
 // POST /api/claims - submit ownership claim
-router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
+router.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = req.user!;
     const { itemId, verificationDetails } = req.body;
@@ -31,7 +31,7 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const item = db.getItemById(itemId);
+    const item = await db.getItemById(itemId);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
@@ -43,7 +43,7 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
     }
 
     // Check if user already submitted a pending/review claim for this item
-    const existingClaims = db.getClaimsByItemId(itemId);
+    const existingClaims = await db.getClaimsByItemId(itemId);
     const userExisting = existingClaims.find(
       (c) => c.claimantId === user.id && (c.status === 'Pending' || c.status === 'Under Review')
     );
@@ -73,17 +73,18 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
       updatedAt: new Date().toISOString(),
     };
 
-    db.addClaim(newClaim);
+    await db.addClaim(newClaim);
 
     // Update item status to CLAIMED
     if (item.status === 'FOUND' || item.status === 'MATCHED') {
-      db.updateItem(item.id, { status: 'CLAIMED' });
+      await db.updateItem(item.id, { status: 'CLAIMED' });
     }
 
     // Notify admins of new claim
-    const adminUsers = db.getUsers().filter((u) => u.role === 'ADMIN');
-    adminUsers.forEach((admin) => {
-      db.addNotification({
+    const allUsers = await db.getUsers();
+    const adminUsers = allUsers.filter((u) => u.role === 'ADMIN');
+    for (const admin of adminUsers) {
+      await db.addNotification({
         id: `notif-${crypto.randomUUID().slice(0, 8)}`,
         userId: admin.id,
         type: 'CLAIM_SUBMITTED',
@@ -93,10 +94,10 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
         read: false,
         createdAt: new Date().toISOString(),
       });
-    });
+    }
 
     // Notify claimant
-    db.addNotification({
+    await db.addNotification({
       id: `notif-${crypto.randomUUID().slice(0, 8)}`,
       userId: user.id,
       type: 'CLAIM_SUBMITTED',
@@ -118,16 +119,18 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/claims/my - my submitted claims
-router.get('/my', requireAuth, (req: AuthenticatedRequest, res) => {
+router.get('/my', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const claims = db.getClaimsByClaimantId(req.user!.id);
-    const populated = claims.map((c) => {
-      const item = db.getItemById(c.itemId);
-      return {
-        ...c,
-        item: item ? sanitizeItemForViewer(item, req.user) : undefined,
-      };
-    });
+    const claims = await db.getClaimsByClaimantId(req.user!.id);
+    const populated = await Promise.all(
+      claims.map(async (c) => {
+        const item = await db.getItemById(c.itemId);
+        return {
+          ...c,
+          item: item ? sanitizeItemForViewer(item, req.user) : undefined,
+        };
+      })
+    );
     res.json({ success: true, data: populated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -135,9 +138,9 @@ router.get('/my', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/claims/item/:itemId - get claims on an item (admin or item reporter)
-router.get('/item/:itemId', requireAuth, (req: AuthenticatedRequest, res) => {
+router.get('/item/:itemId', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.itemId);
+    const item = await db.getItemById(req.params.itemId);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
@@ -151,7 +154,7 @@ router.get('/item/:itemId', requireAuth, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const claims = db.getClaimsByItemId(item.id);
+    const claims = await db.getClaimsByItemId(item.id);
 
     // If reporter is not admin, hide sensitive answers to avoid collusion
     const sanitizedClaims = claims.map((claim) => {
@@ -174,7 +177,7 @@ router.get('/item/:itemId', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/claims/:id/status - admin review claim
-router.put('/:id/status', requireAdmin, (req: AuthenticatedRequest, res) => {
+router.put('/:id/status', requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { status, adminRemarks } = req.body as { status: ClaimStatus; adminRemarks?: string };
     const validStatuses: ClaimStatus[] = [
@@ -189,18 +192,18 @@ router.put('/:id/status', requireAdmin, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const claim = db.getClaimById(req.params.id);
+    const claim = await db.getClaimById(req.params.id);
     if (!claim) {
       res.status(404).json({ success: false, error: 'Claim not found' });
       return;
     }
 
-    const updatedClaim = db.updateClaim(claim.id, {
+    const updatedClaim = await db.updateClaim(claim.id, {
       status,
       adminRemarks: adminRemarks?.trim() || claim.adminRemarks,
     });
 
-    const item = db.getItemById(claim.itemId);
+    const item = await db.getItemById(claim.itemId);
 
     // Sync Item status based on Claim state
     if (item) {
@@ -211,13 +214,14 @@ router.put('/:id/status', requireAdmin, (req: AuthenticatedRequest, res) => {
         newItemStatus = 'RETURNED';
       } else if (status === 'Rejected') {
         // If rejected and no other approved claims, revert to FOUND
-        const otherClaims = db.getClaimsByItemId(item.id).filter((c) => c.id !== claim.id);
+        const itemClaims = await db.getClaimsByItemId(item.id);
+        const otherClaims = itemClaims.filter((c) => c.id !== claim.id);
         const hasOtherActive = otherClaims.some((c) => c.status === 'Pending' || c.status === 'Under Review' || c.status === 'Approved');
         if (!hasOtherActive) {
           newItemStatus = 'FOUND';
         }
       }
-      db.updateItem(item.id, { status: newItemStatus });
+      await db.updateItem(item.id, { status: newItemStatus });
     }
 
     // Send notification to claimant
@@ -234,7 +238,7 @@ router.put('/:id/status', requireAdmin, (req: AuthenticatedRequest, res) => {
       notifMsg = `Item "${item?.title}" has been recorded as picked up and returned to you.`;
     }
 
-    db.addNotification({
+    await db.addNotification({
       id: `notif-${crypto.randomUUID().slice(0, 8)}`,
       userId: claim.claimantId,
       type: 'CLAIM_STATUS',

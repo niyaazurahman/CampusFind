@@ -10,7 +10,7 @@ const router = Router();
  * STRICT RBAC: A normal student/staff user can ONLY access their own profile.
  * Only ADMINs can view profiles of other users.
  */
-router.get('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const targetUserId = req.params.id;
     const currentUser = req.user!;
@@ -27,7 +27,7 @@ router.get('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const targetUser = db.getUserById(targetUserId);
+    const targetUser = await db.getUserById(targetUserId);
     if (!targetUser) {
       res.status(404).json({
         success: false,
@@ -51,7 +51,7 @@ router.get('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
  * Retrieve a user's reports management data.
  * STRICT RBAC: Normal users can only view their own reports management list.
  */
-router.get('/:id/reports', requireAuth, (req: AuthenticatedRequest, res) => {
+router.get('/:id/reports', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const targetUserId = req.params.id;
     const currentUser = req.user!;
@@ -67,7 +67,7 @@ router.get('/:id/reports', requireAuth, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const allItems = db.getItems();
+    const allItems = await db.getItems();
     const userItems = allItems.filter((i) => i.userId === targetUserId);
     const sanitized = userItems.map((item) => sanitizeItemForViewer(item, currentUser));
 
@@ -86,7 +86,7 @@ router.get('/:id/reports', requireAuth, (req: AuthenticatedRequest, res) => {
  * Retrieve a user's submitted claims.
  * STRICT RBAC: Normal users can only view their own claims.
  */
-router.get('/:id/claims', requireAuth, (req: AuthenticatedRequest, res) => {
+router.get('/:id/claims', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const targetUserId = req.params.id;
     const currentUser = req.user!;
@@ -102,14 +102,16 @@ router.get('/:id/claims', requireAuth, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const claims = db.getClaimsByClaimantId(targetUserId);
-    const populated = claims.map((c) => {
-      const item = db.getItemById(c.itemId);
-      return {
-        ...c,
-        item: item ? sanitizeItemForViewer(item, currentUser) : undefined,
-      };
-    });
+    const claims = await db.getClaimsByClaimantId(targetUserId);
+    const populated = await Promise.all(
+      claims.map(async (c) => {
+        const item = await db.getItemById(c.itemId);
+        return {
+          ...c,
+          item: item ? sanitizeItemForViewer(item, currentUser) : undefined,
+        };
+      })
+    );
 
     res.json({
       success: true,

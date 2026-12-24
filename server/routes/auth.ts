@@ -90,7 +90,7 @@ router.post('/register', rateLimiter(15, 60000), async (req, res) => {
     }
 
     // 2. Check existing user
-    const existing = db.getUserByEmail(email);
+    const existing = await db.getUserByEmail(email);
     if (existing) {
       res.status(409).json({ success: false, error: 'An account with this email address already exists.' });
       return;
@@ -126,7 +126,7 @@ router.post('/register', rateLimiter(15, 60000), async (req, res) => {
       createdAt: new Date().toISOString(),
     };
 
-    db.addUser(newUser);
+    await db.addUser(newUser);
 
     // 5. Send real verification email via emailService abstraction
     const origin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
@@ -153,7 +153,7 @@ router.post('/register', rateLimiter(15, 60000), async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', rateLimiter(25, 60000), (req, res) => {
+router.post('/login', rateLimiter(25, 60000), async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -162,7 +162,7 @@ router.post('/login', rateLimiter(25, 60000), (req, res) => {
       return;
     }
 
-    const user = db.getUserByEmail(email);
+    const user = await db.getUserByEmail(email);
     if (!user) {
       res.status(401).json({ success: false, error: 'Invalid email or password.' });
       return;
@@ -200,7 +200,7 @@ router.post('/login', rateLimiter(25, 60000), (req, res) => {
 });
 
 // POST /api/auth/verify-email - activate account with token
-router.post('/verify-email', rateLimiter(30, 60000), (req, res) => {
+router.post('/verify-email', rateLimiter(30, 60000), async (req, res) => {
   try {
     const { token } = req.body;
 
@@ -213,7 +213,7 @@ router.post('/verify-email', rateLimiter(30, 60000), (req, res) => {
     }
 
     const cleanToken = token.trim();
-    const user = db.getUserByVerificationToken(cleanToken);
+    const user = await db.getUserByVerificationToken(cleanToken);
 
     if (!user) {
       res.status(400).json({
@@ -236,7 +236,7 @@ router.post('/verify-email', rateLimiter(30, 60000), (req, res) => {
     }
 
     // Activate user and invalidate single-use token
-    db.verifyUserEmail(user.id);
+    await db.verifyUserEmail(user.id);
 
     console.log(`[CampusFind Security] User ${user.email} (${user.id}) successfully verified their email.`);
 
@@ -260,7 +260,7 @@ router.post('/resend-verification', rateLimiter(10, 60000), async (req, res) => 
       return;
     }
 
-    const user = db.getUserByEmail(email.trim());
+    const user = await db.getUserByEmail(email.trim());
     if (!user) {
       // Non-revealing response to prevent user enumeration
       res.json({
@@ -283,7 +283,7 @@ router.post('/resend-verification', rateLimiter(10, 60000), async (req, res) => 
     const newToken = crypto.randomBytes(32).toString('hex');
     const newExpires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    db.updateUser(user.id, {
+    await db.updateUser(user.id, {
       verificationToken: newToken,
       verificationTokenExpires: newExpires,
       updatedAt: new Date().toISOString(),
@@ -333,14 +333,14 @@ router.post('/forgot-password', rateLimiter(10, 60000), async (req, res) => {
   }
 
   const genericMessage = 'If a matching campus account exists, password reset instructions have been dispatched.';
-  const user = db.getUserByEmail(email.trim());
+  const user = await db.getUserByEmail(email.trim());
 
   if (user) {
     const resetToken = crypto.randomBytes(32).toString('hex');
     const resetTokenHash = hashResetToken(resetToken);
     const resetTokenExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS).toISOString();
 
-    db.updateUser(user.id, {
+    await db.updateUser(user.id, {
       resetTokenHash,
       resetTokenExpires,
       updatedAt: new Date().toISOString(),
@@ -378,7 +378,7 @@ router.post('/forgot-password', rateLimiter(10, 60000), async (req, res) => {
 });
 
 // POST /api/auth/reset-password
-router.post('/reset-password', rateLimiter(10, 60000), (req, res) => {
+router.post('/reset-password', rateLimiter(10, 60000), async (req, res) => {
   const { email, token, newPassword } = req.body;
   if (!email || !token || !newPassword) {
     res.status(400).json({ success: false, error: 'Email, reset token, and new password are required.' });
@@ -401,7 +401,7 @@ router.post('/reset-password', rateLimiter(10, 60000), (req, res) => {
     return;
   }
 
-  const user = db.getUserByEmail(email.trim());
+  const user = await db.getUserByEmail(email.trim());
   if (!user || !resetTokenMatches(user.resetTokenHash, cleanToken)) {
     res.status(400).json({ success: false, error: 'The reset token is invalid or has expired.' });
     return;
@@ -414,7 +414,7 @@ router.post('/reset-password', rateLimiter(10, 60000), (req, res) => {
 
   const salt = crypto.randomBytes(16).toString('hex');
   const passwordHash = hashPassword(newPassword, salt);
-  db.updateUser(user.id, {
+  await db.updateUser(user.id, {
     passwordHash,
     salt,
     resetTokenHash: undefined,
@@ -426,7 +426,7 @@ router.post('/reset-password', rateLimiter(10, 60000), (req, res) => {
 });
 
 // PUT /api/auth/profile - update current authenticated user's profile
-router.put('/profile', requireAuth, (req: AuthenticatedRequest, res) => {
+router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   if (!req.user) {
     res.status(401).json({ success: false, error: 'Unauthorized. Please sign in.' });
     return;
@@ -509,7 +509,7 @@ router.put('/profile', requireAuth, (req: AuthenticatedRequest, res) => {
       updates.profileImage = chosenAvatar || '';
     }
 
-    const updated = db.updateUser(req.user.id, updates);
+    const updated = await db.updateUser(req.user.id, updates);
     if (!updated) {
       res.status(404).json({ success: false, error: 'User record not found.' });
       return;
@@ -528,7 +528,7 @@ router.put('/profile', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/auth/change-password - authenticated user updates their own password securely
-router.post('/change-password', requireAuth, (req: AuthenticatedRequest, res) => {
+router.post('/change-password', requireAuth, async (req: AuthenticatedRequest, res) => {
   if (!req.user) {
     res.status(401).json({ success: false, error: 'Unauthorized. Please sign in.' });
     return;
@@ -586,7 +586,7 @@ router.post('/change-password', requireAuth, (req: AuthenticatedRequest, res) =>
     const newSalt = crypto.randomBytes(16).toString('hex');
     const newPasswordHash = hashPassword(newPassword, newSalt);
 
-    const updated = db.updateUser(req.user.id, {
+    const updated = await db.updateUser(req.user.id, {
       passwordHash: newPasswordHash,
       salt: newSalt,
       updatedAt: new Date().toISOString(),

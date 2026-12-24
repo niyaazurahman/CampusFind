@@ -4,11 +4,11 @@ import { calculatePublicStats } from '../services/platformStats.js';
 
 const router = Router();
 
-router.get('/', (_req, res) => {
+router.get('/', async (_req, res) => {
   try {
     res.json({
       success: true,
-      data: calculatePublicStats(db.getItems()),
+      data: calculatePublicStats(await db.getItems()),
     });
   } catch (err: any) {
     res.status(500).json({

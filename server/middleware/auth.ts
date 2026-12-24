@@ -64,40 +64,45 @@ export function toSafeUser(user: StoredUser) {
 /**
  * Optional authentication: attaches req.user if a valid token is provided
  */
-export function optionalAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    const verified = verifyToken(token);
-    if (verified) {
-      const user = db.getUserById(verified.userId);
-      if (user) {
-        req.user = user;
+export async function optionalAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const verified = verifyToken(token);
+      if (verified) {
+        const user = await db.getUserById(verified.userId);
+        if (user) {
+          req.user = user;
+        }
       }
     }
+    next();
+  } catch (err) {
+    next(err);
   }
-  next();
 }
 
 /**
  * Required authentication middleware.
  * Verifies bearer token, ensures account exists, and enforces email verification.
  */
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ success: false, error: 'Authentication required. Please log in.' });
-    return;
-  }
+export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      res.status(401).json({ success: false, error: 'Authentication required. Please log in.' });
+      return;
+    }
 
-  const token = authHeader.substring(7);
-  const verified = verifyToken(token);
-  if (!verified) {
-    res.status(401).json({ success: false, error: 'Your session has expired. Please log in again.' });
-    return;
-  }
+    const token = authHeader.substring(7);
+    const verified = verifyToken(token);
+    if (!verified) {
+      res.status(401).json({ success: false, error: 'Your session has expired. Please log in again.' });
+      return;
+    }
 
-  const user = db.getUserById(verified.userId);
+    const user = await db.getUserById(verified.userId);
   if (!user) {
     res.status(401).json({ success: false, error: 'User account not found.' });
     return;
@@ -115,6 +120,9 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 
   req.user = user;
   next();
+  } catch (err) {
+    next(err);
+  }
 }
 
 /**

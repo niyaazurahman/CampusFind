@@ -13,9 +13,9 @@ import { Item, ItemStatus, ItemType, ItemCategory, ContactPreference } from '../
 const router = Router();
 
 // GET /api/items - browse with filters and search
-router.get('/', optionalAuth, (req: AuthenticatedRequest, res) => {
+router.get('/', optionalAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    let items = db.getItems();
+    let items = await db.getItems();
 
     const {
       type,
@@ -111,16 +111,16 @@ router.get('/', optionalAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/items/:id - single item details
-router.get('/:id', optionalAuth, (req: AuthenticatedRequest, res) => {
+router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.id);
+    const item = await db.getItemById(req.params.id);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
     }
 
     const sanitized = sanitizeItemForViewer(item, req.user);
-    const matches = db.getMatchesForItem(item.id);
+    const matches = await db.getMatchesForItem(item.id);
 
     res.json({
       success: true,
@@ -135,7 +135,7 @@ router.get('/:id', optionalAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/items - report lost or found item
-router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
+router.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = req.user!;
     const {
@@ -201,21 +201,21 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
       updatedAt: new Date().toISOString(),
     };
 
-    db.addItem(newItem);
+    await db.addItem(newItem);
 
     // Run Smart Matching against candidate items
-    const allItems = db.getItems();
+    const allItems = await db.getItems();
     const potentialMatches = findMatchesForNewItem(newItem, allItems);
 
     for (const match of potentialMatches) {
-      db.addMatch(match);
+      await db.addMatch(match);
 
       // Find the opposite item and alert its reporter
       const oppositeItemId = match.lostItemId === newItem.id ? match.foundItemId : match.lostItemId;
-      const oppositeItem = db.getItemById(oppositeItemId);
+      const oppositeItem = await db.getItemById(oppositeItemId);
 
       if (oppositeItem && oppositeItem.userId !== user.id) {
-        db.addNotification({
+        await db.addNotification({
           id: `notif-${crypto.randomUUID().slice(0, 8)}`,
           userId: oppositeItem.userId,
           type: 'MATCH_FOUND',
@@ -228,7 +228,7 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
       }
 
       // Also alert current user if high match found
-      db.addNotification({
+      await db.addNotification({
         id: `notif-${crypto.randomUUID().slice(0, 8)}`,
         userId: user.id,
         type: 'MATCH_FOUND',
@@ -242,10 +242,10 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
       // Update statuses to MATCHED if still in original state
       if (newItem.status === 'LOST' || newItem.status === 'FOUND') {
         newItem.status = 'MATCHED';
-        db.updateItem(newItem.id, { status: 'MATCHED' });
+        await db.updateItem(newItem.id, { status: 'MATCHED' });
       }
       if (oppositeItem && (oppositeItem.status === 'LOST' || oppositeItem.status === 'FOUND')) {
-        db.updateItem(oppositeItem.id, { status: 'MATCHED' });
+        await db.updateItem(oppositeItem.id, { status: 'MATCHED' });
       }
     }
 
@@ -260,9 +260,9 @@ router.post('/', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/items/:id - update item
-router.put('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+router.put('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.id);
+    const item = await db.getItemById(req.params.id);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
@@ -305,7 +305,7 @@ router.put('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
       }
     }
 
-    const updated = db.updateItem(item.id, updates);
+    const updated = await db.updateItem(item.id, updates);
     res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -313,9 +313,9 @@ router.put('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // DELETE /api/items/:id
-router.delete('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+router.delete('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.id);
+    const item = await db.getItemById(req.params.id);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
@@ -332,7 +332,7 @@ router.delete('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    db.deleteItem(item.id);
+    await db.deleteItem(item.id);
     res.json({ success: true, message: 'Item listing removed' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -340,24 +340,26 @@ router.delete('/:id', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/items/:id/matches - potential matches for a specific item
-router.get('/:id/matches', optionalAuth, (req: AuthenticatedRequest, res) => {
+router.get('/:id/matches', optionalAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.id);
+    const item = await db.getItemById(req.params.id);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
     }
 
-    const allMatches = db.getMatchesForItem(item.id);
-    const populated = allMatches.map((match) => {
-      const lostItem = db.getItemById(match.lostItemId);
-      const foundItem = db.getItemById(match.foundItemId);
-      return {
-        ...match,
-        lostItem: lostItem ? sanitizeItemForViewer(lostItem, req.user) : undefined,
-        foundItem: foundItem ? sanitizeItemForViewer(foundItem, req.user) : undefined,
-      };
-    });
+    const allMatches = await db.getMatchesForItem(item.id);
+    const populated = await Promise.all(
+      allMatches.map(async (match) => {
+        const lostItem = await db.getItemById(match.lostItemId);
+        const foundItem = await db.getItemById(match.foundItemId);
+        return {
+          ...match,
+          lostItem: lostItem ? sanitizeItemForViewer(lostItem, req.user) : undefined,
+          foundItem: foundItem ? sanitizeItemForViewer(foundItem, req.user) : undefined,
+        };
+      })
+    );
 
     res.json({ success: true, data: populated });
   } catch (err: any) {
@@ -366,9 +368,9 @@ router.get('/:id/matches', optionalAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/items/:id/report - flag inappropriate item
-router.post('/:id/report', requireAuth, (req: AuthenticatedRequest, res) => {
+router.post('/:id/report', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.id);
+    const item = await db.getItemById(req.params.id);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
@@ -391,7 +393,7 @@ router.post('/:id/report', requireAuth, (req: AuthenticatedRequest, res) => {
       createdAt: new Date().toISOString(),
     };
 
-    db.addReport(report);
+    await db.addReport(report);
     res.status(201).json({ success: true, message: 'Report submitted for administrator review' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });

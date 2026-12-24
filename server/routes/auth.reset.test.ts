@@ -15,7 +15,7 @@ interface PasswordResetResponse {
 }
 
 test('password reset tokens are hashed, expiring, and single-use', async (t) => {
-  const originalUser = db.getUserByEmail('student@campus.edu');
+  const originalUser = await db.getUserByEmail('student@campus.edu');
   assert.ok(originalUser, 'seed student account should exist');
   const originalSnapshot = { ...originalUser };
 
@@ -43,7 +43,7 @@ test('password reset tokens are hashed, expiring, and single-use', async (t) => 
       server.close((err) => (err ? reject(err) : resolve()));
     });
 
-    db.updateUser(originalUser.id, {
+    await db.updateUser(originalUser.id, {
       ...originalSnapshot,
       resetTokenHash: undefined,
       resetTokenExpires: undefined,
@@ -75,12 +75,12 @@ test('password reset tokens are hashed, expiring, and single-use', async (t) => 
   assert.ok(forgot.data?.demoResetToken);
   assert.match(forgot.data.demoResetToken, /^[a-f0-9]{64}$/);
 
-  const storedUser = db.getUserByEmail(originalUser.email);
+  const storedUser = await db.getUserByEmail(originalUser.email);
   assert.ok(storedUser?.resetTokenHash);
   assert.ok(storedUser.resetTokenExpires);
   assert.notEqual(storedUser.resetTokenHash, forgot.data.demoResetToken);
 
-  db.updateUser(originalUser.id, {
+  await db.updateUser(originalUser.id, {
     resetTokenExpires: new Date(Date.now() - 1000).toISOString(),
   });
 

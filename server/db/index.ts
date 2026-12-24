@@ -11,6 +11,47 @@ import {
   hashPassword,
 } from './seedData.js';
 import { Item, Claim, Match, Notification, ContentReport } from '../../src/types.js';
+import { PostgresDatabaseService } from './postgres.js';
+
+export interface IDatabase {
+  getUsers(): Promise<StoredUser[]>;
+  getUserById(id: string): Promise<StoredUser | undefined>;
+  getUserByEmail(email: string): Promise<StoredUser | undefined>;
+  getUserByVerificationToken(token: string): Promise<StoredUser | undefined>;
+  verifyUserEmail(userId: string): Promise<StoredUser | undefined>;
+  addUser(user: StoredUser): Promise<void>;
+  updateUser(id: string, updates: Partial<StoredUser>): Promise<StoredUser | undefined>;
+
+  getItems(): Promise<Item[]>;
+  getItemById(id: string): Promise<Item | undefined>;
+  addItem(item: Item): Promise<void>;
+  updateItem(id: string, updates: Partial<Item>): Promise<Item | undefined>;
+  deleteItem(id: string): Promise<boolean>;
+
+  getClaims(): Promise<Claim[]>;
+  getClaimById(id: string): Promise<Claim | undefined>;
+  getClaimsByItemId(itemId: string): Promise<Claim[]>;
+  getClaimsByClaimantId(claimantId: string): Promise<Claim[]>;
+  addClaim(claim: Claim): Promise<void>;
+  updateClaim(id: string, updates: Partial<Claim>): Promise<Claim | undefined>;
+
+  getMatches(): Promise<Match[]>;
+  getMatchesForItem(itemId: string): Promise<Match[]>;
+  addMatch(match: Match): Promise<void>;
+  updateMatchStatus(matchId: string, status: Match['status']): Promise<Match | undefined>;
+
+  getNotifications(userId: string): Promise<Notification[]>;
+  addNotification(notification: Notification): Promise<void>;
+  markNotificationRead(id: string, userId: string): Promise<boolean>;
+  markAllNotificationsRead(userId: string): Promise<void>;
+
+  getReports(): Promise<ContentReport[]>;
+  addReport(report: ContentReport): Promise<void>;
+  updateReport(id: string, updates: Partial<ContentReport>): Promise<ContentReport | undefined>;
+
+  resetToSeed(): Promise<void>;
+  clearAllReports(): Promise<void>;
+}
 
 interface DatabaseSchema {
   users: StoredUser[];
@@ -314,5 +355,52 @@ export class DatabaseService {
   }
 }
 
-export const db = new DatabaseService();
+class AsyncJsonDatabaseService implements IDatabase {
+  constructor(private readonly syncDb: DatabaseService) {}
+
+  async getUsers() { return this.syncDb.getUsers(); }
+  async getUserById(id: string) { return this.syncDb.getUserById(id); }
+  async getUserByEmail(email: string) { return this.syncDb.getUserByEmail(email); }
+  async getUserByVerificationToken(token: string) { return this.syncDb.getUserByVerificationToken(token); }
+  async verifyUserEmail(userId: string) { return this.syncDb.verifyUserEmail(userId); }
+  async addUser(user: StoredUser) { this.syncDb.addUser(user); }
+  async updateUser(id: string, updates: Partial<StoredUser>) { return this.syncDb.updateUser(id, updates); }
+
+  async getItems() { return this.syncDb.getItems(); }
+  async getItemById(id: string) { return this.syncDb.getItemById(id); }
+  async addItem(item: Item) { this.syncDb.addItem(item); }
+  async updateItem(id: string, updates: Partial<Item>) { return this.syncDb.updateItem(id, updates); }
+  async deleteItem(id: string) { return this.syncDb.deleteItem(id); }
+
+  async getClaims() { return this.syncDb.getClaims(); }
+  async getClaimById(id: string) { return this.syncDb.getClaimById(id); }
+  async getClaimsByItemId(itemId: string) { return this.syncDb.getClaimsByItemId(itemId); }
+  async getClaimsByClaimantId(claimantId: string) { return this.syncDb.getClaimsByClaimantId(claimantId); }
+  async addClaim(claim: Claim) { this.syncDb.addClaim(claim); }
+  async updateClaim(id: string, updates: Partial<Claim>) { return this.syncDb.updateClaim(id, updates); }
+
+  async getMatches() { return this.syncDb.getMatches(); }
+  async getMatchesForItem(itemId: string) { return this.syncDb.getMatchesForItem(itemId); }
+  async addMatch(match: Match) { this.syncDb.addMatch(match); }
+  async updateMatchStatus(matchId: string, status: Match['status']) { return this.syncDb.updateMatchStatus(matchId, status); }
+
+  async getNotifications(userId: string) { return this.syncDb.getNotifications(userId); }
+  async addNotification(notification: Notification) { this.syncDb.addNotification(notification); }
+  async markNotificationRead(id: string, userId: string) { return this.syncDb.markNotificationRead(id, userId); }
+  async markAllNotificationsRead(userId: string) { this.syncDb.markAllNotificationsRead(userId); }
+
+  async getReports() { return this.syncDb.getReports(); }
+  async addReport(report: ContentReport) { this.syncDb.addReport(report); }
+  async updateReport(id: string, updates: Partial<ContentReport>) { return this.syncDb.updateReport(id, updates); }
+
+  async resetToSeed() { this.syncDb.resetToSeed(); }
+  async clearAllReports() { this.syncDb.clearAllReports(); }
+}
+
+const postgresUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+
+export const db: IDatabase = postgresUrl
+  ? new PostgresDatabaseService(postgresUrl)
+  : new AsyncJsonDatabaseService(new DatabaseService());
+
 export { hashPassword };

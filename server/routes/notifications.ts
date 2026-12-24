@@ -5,9 +5,9 @@ import { requireAuth, AuthenticatedRequest } from '../middleware/auth.js';
 const router = Router();
 
 // GET /api/notifications
-router.get('/', requireAuth, (req: AuthenticatedRequest, res) => {
+router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const notifications = db.getNotifications(req.user!.id);
+    const notifications = await db.getNotifications(req.user!.id);
     res.json({ success: true, data: notifications });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -15,9 +15,9 @@ router.get('/', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/notifications/:id/read
-router.put('/:id/read', requireAuth, (req: AuthenticatedRequest, res) => {
+router.put('/:id/read', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const ok = db.markNotificationRead(req.params.id, req.user!.id);
+    const ok = await db.markNotificationRead(req.params.id, req.user!.id);
     res.json({ success: ok });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -25,9 +25,9 @@ router.put('/:id/read', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/notifications/read-all
-router.put('/read-all', requireAuth, (req: AuthenticatedRequest, res) => {
+router.put('/read-all', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    db.markAllNotificationsRead(req.user!.id);
+    await db.markAllNotificationsRead(req.user!.id);
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });

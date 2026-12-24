@@ -1,22 +1,18 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { put } from '@vercel/blob';
 
 /**
  * Storage Abstraction Service for CampusFind
- * Supports local file storage in public/uploads with fallback or data URI support.
- * Configurable for S3 / Cloud Storage / Cloudinary in production via STORAGE_PROVIDER env var.
+ * Uses Vercel Blob when BLOB_READ_WRITE_TOKEN is configured,
+ * and falls back to local file storage in public/uploads for local dev/tests.
  */
 
 const UPLOADS_DIR = process.env.UPLOAD_DIR
   ? path.resolve(process.env.UPLOAD_DIR)
   : path.join(process.cwd(), 'public', 'uploads');
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-// Ensure upload directory exists
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
 
 export interface StoredFileResult {
   url: string;
@@ -81,8 +77,25 @@ export async function storeImageBase64(
   const ext = extMap[detectedMimeType];
   const uniqueId = crypto.randomUUID().slice(0, 12);
   const filename = `item-${Date.now()}-${uniqueId}${ext}`;
-  const filePath = path.join(UPLOADS_DIR, filename);
 
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const blob = await put(`uploads/${filename}`, buffer, {
+      access: 'public',
+      contentType: detectedMimeType,
+    });
+    return {
+      url: blob.url,
+      filename,
+      sizeBytes: buffer.length,
+      mimeType: detectedMimeType,
+    };
+  }
+
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+
+  const filePath = path.join(UPLOADS_DIR, filename);
   await fs.promises.writeFile(filePath, buffer);
 
   // Return public URL path

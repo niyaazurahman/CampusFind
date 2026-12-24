@@ -141,8 +141,8 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${(address as AddressInfo).port}`;
 });
 
-beforeEach(() => {
-  db.resetToSeed();
+beforeEach(async () => {
+  await db.resetToSeed();
 });
 
 after(async () => {
@@ -187,9 +187,9 @@ test('authenticates administrators and rejects invalid credentials', async () =>
 
 test('rejects expired verification tokens', async () => {
   const account = await register('expired@campus.edu', 'STUDENT', 'Expired Student');
-  const user = db.getUserByEmail(account.email);
+  const user = await db.getUserByEmail(account.email);
   assert.ok(user);
-  db.updateUser(user.id, {
+  await db.updateUser(user.id, {
     verificationTokenExpires: new Date(Date.now() - 1000).toISOString(),
   });
 
@@ -305,7 +305,7 @@ test('generates explainable smart matches and protects match updates', async () 
     'Identical Category (Electronics): +30%'
   ));
 
-  const notifications = db.getNotifications('user-student-01');
+  const notifications = await db.getNotifications('user-student-01');
   assert.ok(notifications.some((notification) => notification.type === 'MATCH_FOUND'));
 
   const matchId = matchResponse.json.data[0].id;
@@ -399,7 +399,7 @@ test('submits, reviews, approves, rejects, and completes claims', async () => {
     { status: 'Approved' }
   );
   assert.equal(approved.status, 200);
-  assert.equal(db.getItemById(approvedItem.id)?.status, 'VERIFIED');
+  assert.equal((await db.getItemById(approvedItem.id))?.status, 'VERIFIED');
 
   const completed = await requestJson(
     'PUT',
@@ -408,7 +408,7 @@ test('submits, reviews, approves, rejects, and completes claims', async () => {
     { status: 'Completed' }
   );
   assert.equal(completed.status, 200);
-  assert.equal(db.getItemById(approvedItem.id)?.status, 'RETURNED');
+  assert.equal((await db.getItemById(approvedItem.id))?.status, 'RETURNED');
 
   const rejectedItem = await createItem(staffToken, 'FOUND', 'Rejected Laptop');
   const rejectedClaimResponse = await requestJson('POST', '/api/claims', studentToken, {
@@ -427,7 +427,7 @@ test('submits, reviews, approves, rejects, and completes claims', async () => {
     { status: 'Rejected', adminRemarks: 'Details did not match' }
   );
   assert.equal(rejected.status, 200);
-  assert.equal(db.getItemById(rejectedItem.id)?.status, 'FOUND');
+  assert.equal((await db.getItemById(rejectedItem.id))?.status, 'FOUND');
 });
 
 test('enforces administration roles and moderation workflows', async () => {
@@ -484,5 +484,5 @@ test('enforces administration roles and moderation workflows', async () => {
     adminToken
   );
   assert.equal(deleted.status, 200);
-  assert.equal(db.getItemById(item.id), undefined);
+  assert.equal(await db.getItemById(item.id), undefined);
 });

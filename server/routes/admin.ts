@@ -10,11 +10,13 @@ const router = Router();
 router.use(requireAdmin);
 
 // GET /api/admin/stats - Campus platform statistics
-router.get('/stats', (req: AuthenticatedRequest, res) => {
+router.get('/stats', async (req: AuthenticatedRequest, res) => {
   try {
-    const users = db.getUsers();
-    const items = db.getItems();
-    const claims = db.getClaims();
+    const [users, items, claims] = await Promise.all([
+      db.getUsers(),
+      db.getItems(),
+      db.getClaims(),
+    ]);
 
     const stats: PlatformStats = calculatePlatformStats(users, items, claims);
 
@@ -25,9 +27,10 @@ router.get('/stats', (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/admin/users - User directory
-router.get('/users', (req: AuthenticatedRequest, res) => {
+router.get('/users', async (req: AuthenticatedRequest, res) => {
   try {
-    const users = db.getUsers().map(({ passwordHash, salt, ...safe }) => safe);
+    const allUsers = await db.getUsers();
+    const users = allUsers.map(({ passwordHash, salt, ...safe }) => safe);
     res.json({ success: true, data: users });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -35,7 +38,7 @@ router.get('/users', (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/admin/users/:id/role
-router.put('/users/:id/role', (req: AuthenticatedRequest, res) => {
+router.put('/users/:id/role', async (req: AuthenticatedRequest, res) => {
   try {
     const { role } = req.body;
     if (!['STUDENT', 'STAFF', 'ADMIN'].includes(role)) {
@@ -43,7 +46,7 @@ router.put('/users/:id/role', (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const updated = db.updateUser(req.params.id, { role });
+    const updated = await db.updateUser(req.params.id, { role });
     if (!updated) {
       res.status(404).json({ success: false, error: 'User not found' });
       return;
@@ -57,16 +60,18 @@ router.put('/users/:id/role', (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/admin/claims - All claims with full verification details
-router.get('/claims', (req: AuthenticatedRequest, res) => {
+router.get('/claims', async (req: AuthenticatedRequest, res) => {
   try {
-    const claims = db.getClaims();
-    const populated = claims.map((c) => {
-      const item = db.getItemById(c.itemId);
-      return {
-        ...c,
-        item,
-      };
-    });
+    const claims = await db.getClaims();
+    const populated = await Promise.all(
+      claims.map(async (c) => {
+        const item = await db.getItemById(c.itemId);
+        return {
+          ...c,
+          item,
+        };
+      })
+    );
     res.json({ success: true, data: populated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -74,9 +79,9 @@ router.get('/claims', (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/admin/items - All items (unfiltered, for admin inspection)
-router.get('/items', (req: AuthenticatedRequest, res) => {
+router.get('/items', async (req: AuthenticatedRequest, res) => {
   try {
-    const items = db.getItems();
+    const items = await db.getItems();
     res.json({ success: true, data: items });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -84,15 +89,15 @@ router.get('/items', (req: AuthenticatedRequest, res) => {
 });
 
 // DELETE /api/admin/items/:id - Admin-only item removal
-router.delete('/items/:id', (req: AuthenticatedRequest, res) => {
+router.delete('/items/:id', async (req: AuthenticatedRequest, res) => {
   try {
-    const item = db.getItemById(req.params.id);
+    const item = await db.getItemById(req.params.id);
     if (!item) {
       res.status(404).json({ success: false, error: 'Item not found' });
       return;
     }
 
-    db.deleteItem(item.id);
+    await db.deleteItem(item.id);
     console.log(`[CampusFind Admin Audit] Item ${item.id} ("${item.title}") deleted by Administrator ${req.user?.name} (${req.user?.id})`);
     res.json({ success: true, message: 'Item deleted by administrator.' });
   } catch (err: any) {
@@ -101,9 +106,9 @@ router.delete('/items/:id', (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/admin/reports - Flagged items
-router.get('/reports', (req: AuthenticatedRequest, res) => {
+router.get('/reports', async (req: AuthenticatedRequest, res) => {
   try {
-    const reports = db.getReports();
+    const reports = await db.getReports();
     res.json({ success: true, data: reports });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -111,10 +116,10 @@ router.get('/reports', (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/admin/reports/:id
-router.put('/reports/:id', (req: AuthenticatedRequest, res) => {
+router.put('/reports/:id', async (req: AuthenticatedRequest, res) => {
   try {
     const { status } = req.body;
-    const updated = db.updateReport(req.params.id, { status });
+    const updated = await db.updateReport(req.params.id, { status });
     if (!updated) {
       res.status(404).json({ success: false, error: 'Report not found' });
       return;
@@ -126,9 +131,9 @@ router.put('/reports/:id', (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/admin/reset-database
-router.post('/reset-database', (req: AuthenticatedRequest, res) => {
+router.post('/reset-database', async (req: AuthenticatedRequest, res) => {
   try {
-    db.resetToSeed();
+    await db.resetToSeed();
     res.json({ success: true, message: 'Campus database reset to initial verified seed state.' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -136,9 +141,9 @@ router.post('/reset-database', (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/admin/clear-reports
-router.post('/clear-reports', (req: AuthenticatedRequest, res) => {
+router.post('/clear-reports', async (req: AuthenticatedRequest, res) => {
   try {
-    db.clearAllReports();
+    await db.clearAllReports();
     res.json({ success: true, message: 'All lost and found reports, claims, matches, and notifications have been cleared.' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
