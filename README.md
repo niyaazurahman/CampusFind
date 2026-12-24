@@ -8,6 +8,8 @@ This contains everything you need to run your app locally.
 
 View your app in AI Studio: https://ai.studio/apps/2f0c0ff7-339d-4db5-9332-8e939624b155
 
+Live website URL - https://campusfind-seven-psi.vercel.app/
+
 ## Run Locally
 
 **Prerequisites:**  Node.js
