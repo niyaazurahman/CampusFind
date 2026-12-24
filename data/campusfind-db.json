@@ -1,0 +1,66 @@
+{
+  "users": [
+    {
+      "id": "user-admin-01",
+      "name": "Officer Eleanor Vance",
+      "email": "admin@campus.edu",
+      "passwordHash": "78cda21facd1c6d53235b5907debd52e929797f01a7bc965e653421a24406439c2fd0572f8fe3d82f24d10f44aa85f9da180baa47e114a949673399fc5d42fe6",
+      "salt": "campusfind_salt_admin_03",
+      "role": "ADMIN",
+      "studentStaffId": "ADM-8804",
+      "department": "Campus Safety & Lost Property Center",
+      "phone": "(555) 019-2834",
+      "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-01T09:00:00Z"
+    },
+    {
+      "id": "user-student-01",
+      "name": "Marcus Chen",
+      "email": "student@campus.edu",
+      "passwordHash": "90b75c350fe537a382d57c31811aca48e29a1a39cbf1d3a0739d505459dae97981174210dc0eede004e38c3ec141e446aefcbce84076232f37c5c704cc8294d3",
+      "salt": "campusfind_salt_student_01",
+      "role": "STUDENT",
+      "studentStaffId": "STU-2024-9182",
+      "department": "Computer Science & Engineering",
+      "phone": "(555) 014-8891",
+      "avatar": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-15T10:30:00Z",
+      "updatedAt": "2026-12-24T09:17:52.290Z"
+    },
+    {
+      "id": "user-staff-01",
+      "name": "Dr. Sarah Jenkins",
+      "email": "staff@campus.edu",
+      "passwordHash": "54c5bf991ed8dce638758a2e2e300043ee7a635b754cf3566245ffa32123b0241424c219f4c8197650c8ca92b56f5a0408254ebade44f825e07bdbaa0b01f7a2",
+      "salt": "campusfind_salt_staff_02",
+      "role": "STAFF",
+      "studentStaffId": "STF-4419",
+      "department": "Department of Biological Sciences",
+      "phone": "(555) 017-3392",
+      "avatar": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-20T14:15:00Z"
+    },
+    {
+      "id": "user-student-02",
+      "name": "Aaliyah Patel",
+      "email": "aaliyah.patel@campus.edu",
+      "passwordHash": "90b75c350fe537a382d57c31811aca48e29a1a39cbf1d3a0739d505459dae97981174210dc0eede004e38c3ec141e446aefcbce84076232f37c5c704cc8294d3",
+      "salt": "campusfind_salt_student_01",
+      "role": "STUDENT",
+      "studentStaffId": "STU-2025-1044",
+      "department": "School of Architecture",
+      "phone": "(555) 012-7741",
+      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-25T11:00:00Z"
+    }
+  ],
+  "items": [],
+  "claims": [],
+  "matches": [],
+  "notifications": [],
+  "reports": []
+}

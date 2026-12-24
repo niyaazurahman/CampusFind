@@ -1,0 +1,225 @@
+{
+  "users": [
+    {
+      "id": "user-admin-01",
+      "name": "Officer Eleanor Vance",
+      "email": "admin@campus.edu",
+      "passwordHash": "78cda21facd1c6d53235b5907debd52e929797f01a7bc965e653421a24406439c2fd0572f8fe3d82f24d10f44aa85f9da180baa47e114a949673399fc5d42fe6",
+      "salt": "campusfind_salt_admin_03",
+      "role": "ADMIN",
+      "studentStaffId": "ADM-8804",
+      "department": "Campus Safety & Lost Property Center",
+      "phone": "(555) 019-2834",
+      "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-01T09:00:00Z"
+    },
+    {
+      "id": "user-student-01",
+      "name": "Marcus Chen",
+      "email": "student@campus.edu",
+      "passwordHash": "90b75c350fe537a382d57c31811aca48e29a1a39cbf1d3a0739d505459dae97981174210dc0eede004e38c3ec141e446aefcbce84076232f37c5c704cc8294d3",
+      "salt": "campusfind_salt_student_01",
+      "role": "STUDENT",
+      "studentStaffId": "STU-2024-9182",
+      "department": "Computer Science & Engineering",
+      "phone": "(555) 014-8891",
+      "avatar": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-15T10:30:00Z"
+    },
+    {
+      "id": "user-staff-01",
+      "name": "Dr. Sarah Jenkins",
+      "email": "staff@campus.edu",
+      "passwordHash": "54c5bf991ed8dce638758a2e2e300043ee7a635b754cf3566245ffa32123b0241424c219f4c8197650c8ca92b56f5a0408254ebade44f825e07bdbaa0b01f7a2",
+      "salt": "campusfind_salt_staff_02",
+      "role": "STAFF",
+      "studentStaffId": "STF-4419",
+      "department": "Department of Biological Sciences",
+      "phone": "(555) 017-3392",
+      "avatar": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-20T14:15:00Z"
+    },
+    {
+      "id": "user-student-02",
+      "name": "Aaliyah Patel",
+      "email": "aaliyah.patel@campus.edu",
+      "passwordHash": "90b75c350fe537a382d57c31811aca48e29a1a39cbf1d3a0739d505459dae97981174210dc0eede004e38c3ec141e446aefcbce84076232f37c5c704cc8294d3",
+      "salt": "campusfind_salt_student_01",
+      "role": "STUDENT",
+      "studentStaffId": "STU-2025-1044",
+      "department": "School of Architecture",
+      "phone": "(555) 012-7741",
+      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=256&q=80",
+      "emailVerified": true,
+      "createdAt": "2026-08-25T11:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "item-found-d47cdc39",
+      "type": "FOUND",
+      "title": "Rejected Laptop",
+      "category": "Electronics",
+      "description": "Rejected Laptop with silver finish",
+      "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
+      "color": "Silver",
+      "brand": "Apple",
+      "location": "Library",
+      "specificLocation": "",
+      "date": "2026-12-24",
+      "lostDate": "2026-12-24",
+      "approximateTime": "",
+      "timeUnknown": false,
+      "identifyingFeatures": "",
+      "currentCustody": "Reporter Custody",
+      "status": "CLAIMED",
+      "userId": "user-staff-01",
+      "userName": "Dr. Sarah Jenkins",
+      "userRole": "STAFF",
+      "userEmail": "staff@campus.edu",
+      "contactPreference": "CAMPUS_EMAIL",
+      "createdAt": "2026-12-24T09:11:05.353Z",
+      "updatedAt": "2026-12-24T09:11:05.359Z"
+    },
+    {
+      "id": "item-found-f3b9554b",
+      "type": "FOUND",
+      "title": "Approved Laptop",
+      "category": "Electronics",
+      "description": "Approved Laptop with silver finish",
+      "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
+      "color": "Silver",
+      "brand": "Apple",
+      "location": "Library",
+      "specificLocation": "",
+      "date": "2026-12-24",
+      "lostDate": "2026-12-24",
+      "approximateTime": "",
+      "timeUnknown": false,
+      "identifyingFeatures": "",
+      "currentCustody": "Reporter Custody",
+      "status": "RETURNED",
+      "userId": "user-staff-01",
+      "userName": "Dr. Sarah Jenkins",
+      "userRole": "STAFF",
+      "userEmail": "staff@campus.edu",
+      "contactPreference": "CAMPUS_EMAIL",
+      "createdAt": "2026-12-24T09:11:05.316Z",
+      "updatedAt": "2026-12-24T09:11:05.347Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim-d312fc95",
+      "itemId": "item-found-d47cdc39",
+      "claimantId": "user-student-01",
+      "claimantName": "Marcus Chen",
+      "claimantEmail": "student@campus.edu",
+      "claimantRole": "STUDENT",
+      "verificationDetails": {
+        "uniqueIdentifyingDetail": "No matching detail",
+        "approximatePurchaseDate": "",
+        "additionalDescription": "No matching description",
+        "supportingInformation": ""
+      },
+      "status": "Rejected",
+      "createdAt": "2026-12-24T09:11:05.357Z",
+      "updatedAt": "2026-12-24T09:11:05.366Z",
+      "adminRemarks": "Details did not match"
+    },
+    {
+      "id": "claim-ba6c432d",
+      "itemId": "item-found-f3b9554b",
+      "claimantId": "user-student-01",
+      "claimantName": "Marcus Chen",
+      "claimantEmail": "student@campus.edu",
+      "claimantRole": "STUDENT",
+      "verificationDetails": {
+        "uniqueIdentifyingDetail": "Scratch on the left hinge",
+        "approximatePurchaseDate": "",
+        "additionalDescription": "Silver laptop with a blue sticker",
+        "supportingInformation": ""
+      },
+      "status": "Completed",
+      "createdAt": "2026-12-24T09:11:05.319Z",
+      "updatedAt": "2026-12-24T09:11:05.346Z"
+    }
+  ],
+  "matches": [],
+  "notifications": [
+    {
+      "id": "notif-85473821",
+      "userId": "user-student-01",
+      "type": "CLAIM_SUBMITTED",
+      "title": "Claim Submitted Successfully",
+      "message": "Your ownership claim for \"Rejected Laptop\" has been received. Campus Safety will review your proof within 24-48 hours.",
+      "linkItemId": "item-found-d47cdc39",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.362Z"
+    },
+    {
+      "id": "notif-b5f0632e",
+      "userId": "user-admin-01",
+      "type": "CLAIM_SUBMITTED",
+      "title": "New Ownership Claim Submitted",
+      "message": "Marcus Chen filed an ownership claim on \"Rejected Laptop\". Verification is required.",
+      "linkItemId": "item-found-d47cdc39",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.361Z"
+    },
+    {
+      "id": "notif-0cf8a50a",
+      "userId": "user-student-01",
+      "type": "CLAIM_STATUS",
+      "title": "Item Successfully Returned",
+      "message": "Item \"Approved Laptop\" has been recorded as picked up and returned to you.",
+      "linkItemId": "item-found-f3b9554b",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.349Z"
+    },
+    {
+      "id": "notif-b40b1933",
+      "userId": "user-student-01",
+      "type": "CLAIM_STATUS",
+      "title": "Claim Approved! Ready for Pick-up",
+      "message": "Congratulations! Your ownership has been verified for \"Approved Laptop\". Please bring your student/staff ID to Campus Safety to retrieve it. Remarks: None",
+      "linkItemId": "item-found-f3b9554b",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.342Z"
+    },
+    {
+      "id": "notif-97815872",
+      "userId": "user-student-01",
+      "type": "CLAIM_STATUS",
+      "title": "Claim Update: Under Review",
+      "message": "Your claim for \"Approved Laptop\" is now marked as \"Under Review\".",
+      "linkItemId": "item-found-f3b9554b",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.334Z"
+    },
+    {
+      "id": "notif-1de7d523",
+      "userId": "user-student-01",
+      "type": "CLAIM_SUBMITTED",
+      "title": "Claim Submitted Successfully",
+      "message": "Your ownership claim for \"Approved Laptop\" has been received. Campus Safety will review your proof within 24-48 hours.",
+      "linkItemId": "item-found-f3b9554b",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.324Z"
+    },
+    {
+      "id": "notif-44d0fd6a",
+      "userId": "user-admin-01",
+      "type": "CLAIM_SUBMITTED",
+      "title": "New Ownership Claim Submitted",
+      "message": "Marcus Chen filed an ownership claim on \"Approved Laptop\". Verification is required.",
+      "linkItemId": "item-found-f3b9554b",
+      "read": false,
+      "createdAt": "2026-12-24T09:11:05.323Z"
+    }
+  ],
+  "reports": []
+}
